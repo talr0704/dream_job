@@ -254,55 +254,6 @@ body {
   font-size: 20px;
   box-shadow: 6px 6px #6e4999;
 }
-.islands {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin: 38px auto 0;
-  max-width: 1060px;
-}
-.island {
-  position: relative;
-  min-height: 190px;
-  padding: 20px 12px 23px;
-  border: 4px solid var(--line);
-  background: var(--bg);
-  box-shadow:
-    inset 5px 5px #ffffff9c,
-    inset -6px -7px #9c75b470,
-    7px 8px #4c317d;
-  text-align: center;
-  color: var(--ink);
-  cursor: pointer;
-}
-.island:after {
-  content: "";
-  position: absolute;
-  left: 15%;
-  right: 15%;
-  bottom: -19px;
-  height: 13px;
-  background: #68428d;
-  clip-path: polygon(0 0, 100% 0, 87% 100%, 13% 100%);
-}
-.island strong {
-  display: block;
-  font-size: 21px;
-  margin: 12px 0 8px;
-}
-.island span {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.5;
-}
-.island .glyph {
-  font-size: 42px;
-  color: #50337d;
-  line-height: 1;
-}
-.island:hover {
-  transform: translateY(-6px);
-}
 .screen {
   display: none;
   margin-top: 25px;
@@ -479,9 +430,6 @@ body {
   text-align: center;
 }
 @media (max-width: 900px) {
-  .islands {
-    grid-template-columns: repeat(2, 1fr);
-  }
   .home-content {
     padding-bottom: 160px;
   }
@@ -497,22 +445,6 @@ body {
     width: 100%;
   }
   .btn {
-    font-size: 15px;
-  }
-  .scene {
-    min-height: 880px;
-  }
-  .islands {
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-  .island {
-    min-height: 175px;
-  }
-  .island strong {
-    font-size: 18px;
-  }
-  .island span {
     font-size: 15px;
   }
   .home-content {
@@ -533,14 +465,6 @@ body {
   }
   .page {
     padding: 14px;
-  }
-}
-@media (max-width: 380px) {
-  .islands {
-    grid-template-columns: 1fr;
-  }
-  .scene {
-    min-height: 1200px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -612,7 +536,6 @@ body {
     1px 1px #50337c;
 }
 .btn:focus-visible,
-.island:focus-visible,
 .edit:focus-visible,
 .skill:focus-visible,
 a:focus-visible {
@@ -655,9 +578,6 @@ small,
 .btn,
 .edit,
 .skill,
-.island {
-  color: var(--ink);
-}
 .edit {
   font-family: "DM Sans", Arial, sans-serif;
   font-size: 18px;
@@ -808,29 +728,6 @@ small,
     100% 100%,
     0 100%
   );
-}
-.island {
-  transition: transform 0.2s;
-  padding-bottom: 35px;
-}
-.island span {
-  font-size: 17px;
-}
-.island strong {
-  font-size: 22px;
-}
-.platform-texture {
-  position: absolute;
-  bottom: 0;
-  height: 10px;
-  left: 0;
-  right: 0;
-  background: repeating-linear-gradient(
-    90deg,
-    #50337c60 0 9px,
-    transparent 9px 19px
-  );
-  border-top: 3px solid #50337c60;
 }
 .scene:after {
   content: "";
@@ -1392,21 +1289,6 @@ pre {
     font-size: 18px;
     padding: 12px;
   }
-  .scene {
-    min-height: 920px;
-  }
-  .island {
-    padding: 20px 8px 30px;
-  }
-  .island strong {
-    font-size: 22px;
-  }
-  .island span {
-    font-size: 17px;
-  }
-  .islands {
-    gap: 16px;
-  }
   .home-content {
     padding-inline: 14px;
     padding-bottom: 160px;
@@ -1499,9 +1381,6 @@ pre {
   .hero-title {
     font-size: 42px;
   }
-  .scene {
-    min-height: 1440px;
-  }
   .skill-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1584,9 +1463,6 @@ pre {
   margin: 0 auto 24px;
   padding: 0 16px;
 }
-.next-step p {
-  line-height: 1.5;
-}
 .btn.secondary {
   background: var(--panel, #fff);
   box-shadow: none;
@@ -1597,4 +1473,150 @@ pre {
 .resume-editor summary {
   cursor: pointer;
   line-height: 1.5;
+}
+
+.resume-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 24px;
+  list-style: none;
+  text-align: left;
+}
+.home-content .resume-steps {
+  max-width: 900px;
+  margin-inline: auto;
+}
+.resume-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 2px solid var(--line);
+  background: #fff9fd;
+  color: #35215f;
+}
+.resume-steps li[aria-current="step"] {
+  background: #ffe8a9;
+  box-shadow: inset 0 -4px #db9c62;
+}
+.step-title {
+  font-weight: 800;
+}
+.step-description {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
+.step-done {
+  color: #176348;
+  font-weight: 800;
+}
+.step-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.step-art {
+  display: inline-grid;
+  flex: 0 0 32px;
+  place-content: center;
+  gap: 3px;
+  width: 32px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 3px solid #49316c;
+  background: #b9e9ef;
+  box-shadow: 2px 2px #a889b9;
+}
+.step-art i {
+  display: block;
+  width: 14px;
+  height: 2px;
+  background: #49316c;
+}
+.step-art--profile {
+  height: 27px;
+  margin-top: 4px;
+  background: #f5b5d8;
+  position: relative;
+}
+.step-art--profile::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 4px;
+  top: -7px;
+  left: -3px;
+  background: #f5b5d8;
+  border: 3px solid #49316c;
+  border-bottom: 0;
+}
+.step-art--review {
+  background: #fff0b8;
+}
+.step-art--review i:nth-child(2) {
+  background: #894187;
+  box-shadow: 0 1px #894187;
+}
+.step-art--export {
+  background: #bcebcf;
+}
+.step-art--export i:first-child {
+  width: 14px;
+  height: 16px;
+  clip-path: polygon(36% 0, 64% 0, 64% 55%, 100% 55%, 50% 100%, 0 55%, 36% 55%);
+}
+.step-art--export i:last-child,
+.step-art--profile i:last-child {
+  display: none;
+}
+@media (max-width: 850px) {
+  .resume-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .home-content .resume-steps {
+    grid-template-columns: 1fr;
+  }
+  .home-content .resume-steps li {
+    padding-block: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resume-steps li[aria-current="step"] .step-art,
+  .step-done {
+    animation: step-pop 260ms ease-out both;
+  }
+  .step-done {
+    display: inline-block;
+  }
+  .tailoring-progress .step-art i {
+    transform-origin: left;
+    animation: step-write 1.5s steps(4, end) infinite;
+  }
+  .tailoring-progress .step-art i:nth-child(2) {
+    animation-delay: 180ms;
+  }
+  .tailoring-progress .step-art i:nth-child(3) {
+    animation-delay: 360ms;
+  }
+  @keyframes step-pop {
+    from {
+      transform: translateY(4px) scale(0.85);
+    }
+  }
+  @keyframes step-write {
+    0% {
+      transform: scaleX(0);
+    }
+    55%,
+    100% {
+      transform: scaleX(1);
+    }
+  }
 }

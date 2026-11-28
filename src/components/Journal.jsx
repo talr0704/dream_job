@@ -208,6 +208,7 @@ function SectionEditor({ section, value, setValue }) {
 export function Journal({
   profile,
   onSave,
+  onContinue,
   canUse,
   busy,
   request,
@@ -404,6 +405,11 @@ export function Journal({
           >
             Approve & save profile
           </PixelButton>
+          {profile.confirmed && !dirty && (
+            <PixelButton onClick={onContinue}>
+              Continue to job description →
+            </PixelButton>
+          )}
           <span role="status">
             {dirty
               ? "Unsaved journal changes"

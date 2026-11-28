@@ -266,10 +266,27 @@ export function Builder({
             </span>
           </div>
           {requiresReview && (
-            <p className="note">
+            <p className="note" aria-live="polite">
               {reviewed
-                ? "Reviewed · Ready to export. Save a draft copy to keep your changes in this browser."
-                : "Draft · Review against your profile before exporting. You can save a draft copy now."}
+                ? "Reviewed · Ready to export."
+                : "Review changes before exporting."}
+              {reviewed && (
+                <>
+                  {" "}
+                  <a
+                    href="#resume-export"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      const exportButton =
+                        document.getElementById("resume-export");
+                      exportButton?.scrollIntoView({ block: "center" });
+                      exportButton?.focus({ preventScroll: true });
+                    }}
+                  >
+                    Go to PDF export ↓
+                  </a>
+                </>
+              )}
             </p>
           )}
           {reviewPanel}
@@ -308,6 +325,7 @@ export function Builder({
                 !resume.confirmed ||
                 (requiresReview && !reviewed)
               }
+              id="resume-export"
               onClick={() => download(resume, twoPages)}
             >
               {busy === "Rendering PDF…" ? busy : "Print / Save as PDF"}

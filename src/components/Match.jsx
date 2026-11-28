@@ -1,5 +1,6 @@
 import React from "react";
 import { PixelButton } from "./World.jsx";
+import { StepIllustration } from "./ResumeSteps.jsx";
 export function Match({
   profile,
   job,
@@ -18,7 +19,7 @@ export function Match({
       </p>
       <div className="match-layout">
         <div className="panel">
-          <h2>Discover your next opportunity</h2>
+          <h2>Paste the job description</h2>
           <label className="form-field">
             Job description
             <textarea
@@ -38,7 +39,7 @@ export function Match({
             <p className="note">
               Confirm your profile facts in My Profile before generating.{" "}
               <button className="edit" onClick={() => go("profile")}>
-                Open journal
+                Open My Profile
               </button>
             </p>
           )}
@@ -69,7 +70,13 @@ export function Match({
             hiring success. AI never changes your contacts, dates, or links.
           </p>
         </div>
-        {result ? (
+        {busy === "Tailoring your resume…" ? (
+          <div className="panel quest-empty tailoring-progress" role="status">
+            <StepIllustration kind="review" />
+            <h2>Creating your tailored resume…</h2>
+            <p>Next, review the draft against your approved profile.</p>
+          </div>
+        ) : result ? (
           <Analysis result={result} go={go} />
         ) : (
           <div className="panel quest-empty">
