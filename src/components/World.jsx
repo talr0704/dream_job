@@ -52,13 +52,10 @@ export function World({ go, loaded, nextStage }) {
     >
       <Scenery />
       <div className="home-content">
-        <div className="eyebrow">✦ YOUR CAREER ADVENTURE ✦</div>
         <h1 className="hero-title" id="world-title">
-          dream
-          <br />
-          job
+          dream job
         </h1>
-        <div className="hero-copy">Tailor your resume to a specific job</div>
+        <p className="hero-copy">Tailor your resume to a specific job</p>
         <div className="next-step">
           <PixelButton
             disabled={!loaded}

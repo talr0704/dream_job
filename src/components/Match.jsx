@@ -6,99 +6,96 @@ export function Match({
   job,
   setJob,
   result,
+  error,
+  onSignIn,
   generate,
   analyze,
   busy,
   canUse,
   go,
 }) {
+  const generating = busy === "Tailoring your resume…";
+  const tooShort = job.trim().length < 40;
+  const disabled = !!busy || !canUse || !profile.confirmed || tooShort;
   return (
-    <>
-      <p className="lead">
-        Create a resume from your approved facts. Job fit analysis is optional.
-      </p>
-      <div className="match-layout">
-        <div className="panel">
-          <h2>Paste the job description</h2>
-          <label className="form-field">
-            Job description
-            <textarea
-              id="job"
-              value={job}
-              maxLength={18000}
-              rows={10}
-              placeholder="Paste the job description here…"
-              onChange={(e) => setJob(e.target.value)}
-            />
-          </label>
-          <p className="muted">
-            {job.length.toLocaleString()} / 18,000 characters · At least 40
-            characters
+    <div className="match-layout">
+      <form
+        className="panel"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!disabled) generate();
+        }}
+      >
+        <h2>Paste the job description</h2>
+        <label className="form-field">
+          Job description
+          <textarea
+            id="job"
+            value={job}
+            maxLength={18000}
+            rows={10}
+            readOnly={generating}
+            aria-describedby="job-length"
+            placeholder="Paste the job description here…"
+            onChange={(e) => setJob(e.target.value)}
+          />
+        </label>
+        <p className="muted" id="job-length">
+          {job.length.toLocaleString()} / 18,000 characters
+          {tooShort && " · Enter at least 40 characters to continue"}
+        </p>
+        {!profile.confirmed && (
+          <p className="note">
+            Approve and save your profile before generating a resume.{" "}
+            <button
+              type="button"
+              className="edit"
+              onClick={() => go("profile")}
+            >
+              Open My Profile
+            </button>
           </p>
-          {!profile.confirmed && (
-            <p className="note">
-              Confirm your profile facts in My Profile before generating.{" "}
-              <button className="edit" onClick={() => go("profile")}>
-                Open My Profile
-              </button>
-            </p>
-          )}
-          <PixelButton
-            disabled={
-              !!busy || !canUse || !profile.confirmed || job.trim().length < 40
-            }
-            onClick={() => generate()}
-          >
-            {busy || "✦ Generate resume"}
+        )}
+        <div className="match-actions">
+          <PixelButton type="submit" disabled={disabled}>
+            {generating ? "Creating your resume…" : "✦ Generate resume"}
           </PixelButton>
           <PixelButton
-            disabled={
-              !!busy || !canUse || !profile.confirmed || job.trim().length < 40
-            }
+            type="button"
+            disabled={disabled}
             className="secondary"
             onClick={analyze}
           >
             Analyze fit (optional)
           </PixelButton>
-          {!result && (
-            <PixelButton onClick={() => go("builder")}>
-              Open in CV Builder →
-            </PixelButton>
-          )}
-          <p className="muted">
-            A match score is an estimated fit indicator, not a prediction of
-            hiring success. AI never changes your contacts, dates, or links.
-          </p>
         </div>
-        {busy === "Tailoring your resume…" ? (
-          <div className="panel quest-empty tailoring-progress" role="status">
-            <StepIllustration kind="review" />
-            <h2>Creating your tailored resume…</h2>
-            <p>Next, review the draft against your approved profile.</p>
-          </div>
-        ) : result ? (
-          <Analysis result={result} go={go} />
-        ) : (
-          <div className="panel quest-empty">
-            <div className="quest-glyph" aria-hidden="true">
-              ✦
-            </div>
-            <h2>Your next resume starts here</h2>
+        {busy && (
+          <div className="match-progress" role="status">
+            {generating && <StepIllustration kind="review" />}
             <p>
-              Paste a job description, then generate a tailored resume. You can
-              check the fit separately if you want.
+              {generating
+                ? "Creating your tailored draft. This can take up to a minute."
+                : busy}
             </p>
-            <div className="pixel-progress" aria-hidden="true">
-              <span style={{ width: "0%" }} />
-            </div>
-            <p>Grounded in your confirmed profile.</p>
           </div>
         )}
-      </div>
-    </>
+        {error && (
+          <div className="error match-error" role="alert">
+            <strong>{error}</strong>
+            <p>Your job description is still here. You can retry.</p>
+            {onSignIn && (
+              <button type="button" className="edit" onClick={onSignIn}>
+                Open Cloudflare Access sign-in
+              </button>
+            )}
+          </div>
+        )}
+      </form>
+      {result && <Analysis result={result} />}
+    </div>
   );
 }
-export function Analysis({ result, go }) {
+export function Analysis({ result }) {
   return (
     <section className="panel analysis" aria-label="Job match analysis">
       <h2>{result.jobTitle}</h2>
@@ -156,9 +153,6 @@ export function Analysis({ result, go }) {
           <p>{r.evidence || "No supporting evidence in your profile."}</p>
         </div>
       ))}
-      <PixelButton onClick={() => go("builder")}>
-        Open in CV Builder →
-      </PixelButton>
     </section>
   );
 }

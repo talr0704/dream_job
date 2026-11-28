@@ -37,7 +37,6 @@ export function ResumeSteps({ current, completed, detailed = false }) {
             </span>
             {completed > index && (
               <span className="step-done">
-                {" "}
                 ✓ <span className="step-sr">Complete</span>
               </span>
             )}

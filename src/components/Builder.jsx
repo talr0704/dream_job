@@ -19,7 +19,12 @@ export function ResumePreview({ resume, twoPages, onLayout }) {
     if (!doc?.querySelector(".paper")) return;
     await doc.fonts.ready;
     // Ignore font/load callbacks from documents replaced by a newer edit.
-    if (frame.current !== iframe || iframe.contentDocument !== doc) return;
+    if (
+      frame.current !== iframe ||
+      iframe.contentDocument !== doc ||
+      !viewport.current?.clientWidth
+    )
+      return;
     const layout = iframe.contentWindow.Function(
       "return (" + fitPaper.toString() + ")()",
     )();
@@ -38,9 +43,16 @@ export function ResumePreview({ resume, twoPages, onLayout }) {
     onLayout(layout);
   }
   useEffect(() => {
-    const observer = new ResizeObserver(measure);
+    let pendingFrame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(pendingFrame);
+      pendingFrame = requestAnimationFrame(measure);
+    });
     observer.observe(viewport.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(pendingFrame);
+    };
   }, [actualSize, source]);
   return (
     <>
@@ -165,6 +177,12 @@ export function Builder({
   go,
 }) {
   const [instructions, setInstructions] = useState("");
+  const [pane, setPane] = useState("edit");
+  const paneControls = useRef(null);
+  function showPane(next) {
+    setPane(next);
+    paneControls.current?.scrollIntoView({ block: "nearest" });
+  }
   const [editing, setEditing] = useState(false),
     [measurement, setMeasurement] = useState(null),
     [title, setTitle] = useState(""),
@@ -181,80 +199,171 @@ export function Builder({
   }
   return (
     <>
-      <p className="lead">
-        Craft your next chapter. The pixel world stays here; your exported
-        resume stays professional.
-      </p>
-      <div className="builder-grid">
-        <aside className="builder-tools panel">
-          <h2>Crafting tools</h2>
-          <p>
-            {sourceJob
-              ? "This draft is linked to the job description below."
-              : "Start with your confirmed profile or generate a tailored version in Job Match."}
-          </p>
-          <PixelButton onClick={() => go("match")}>
-            ✦ Go to Job Match
-          </PixelButton>
+      <div
+        className="builder-pane-controls"
+        ref={paneControls}
+        aria-label="Resume workspace"
+      >
+        <button
+          type="button"
+          className="edit"
+          aria-pressed={pane === "edit"}
+          onClick={() => showPane("edit")}
+        >
+          Edit resume
+        </button>
+        <button
+          type="button"
+          className="edit"
+          aria-pressed={pane === "preview"}
+          onClick={() => showPane("preview")}
+        >
+          Live preview
+        </button>
+      </div>
+      <div className="builder-grid" data-pane={pane}>
+        <aside
+          className="builder-tools panel"
+          aria-label="Resume editing and export"
+        >
+          {reviewPanel}
           {!requiresReview && (
-            <PixelButton onClick={() => setEditing(!editing)}>
-              {editing ? "Done editing" : "Edit resume"}
-            </PixelButton>
+            <>
+              <h2>Resume editor</h2>
+              <PixelButton onClick={() => setEditing(!editing)}>
+                {editing ? "Done editing" : "Edit resume"}
+              </PixelButton>
+              {editing && (
+                <ResumeEditor resume={resume} setResume={setResume} />
+              )}
+            </>
           )}
           {!resume.confirmed && (
             <p className="note">
-              Confirm your profile in the journal before exporting.{" "}
+              Approve your profile before exporting.{" "}
               <button className="edit" onClick={() => go("profile")}>
-                Open journal
+                Open My Profile
               </button>
             </p>
           )}
-          {sourceJob && (
-            <details>
-              <summary>Associated job description</summary>
-              <p className="source-job">{sourceJob}</p>
-            </details>
-          )}
-          <Field
-            label="Requested resume edits"
-            value={instructions}
-            multiline
-            onChange={setInstructions}
-          />
-          <PixelButton
-            disabled={!!busy || instructions.trim().length < 3}
-            onClick={() => onRefine(instructions)}
-          >
-            Refine with AI
-          </PixelButton>
-          <hr />
-          <h2>Save a draft copy</h2>
-          <Field
-            label="Resume version name"
-            value={title}
-            placeholder="e.g. Frontend developer · Acme"
-            maxLength={120}
-            onChange={setTitle}
-          />
-          <Field
-            label="Collection"
-            value={folder}
-            placeholder="e.g. Applications"
-            maxLength={80}
-            onChange={setFolder}
-          />
-          <PixelButton
-            disabled={!!busy || !canUse || !resume.confirmed || !title.trim()}
-            onClick={() => onSaveVersion(title, folder)}
-          >
-            ▣ Save draft copy
-          </PixelButton>
-          <p className="muted">
-            Every save creates an independent snapshot. Profile changes never
-            overwrite your saved versions.
-          </p>
+          <section className="builder-tool-group">
+            <h3>Export</h3>
+            {requiresReview && (
+              <p className="note" aria-live="polite">
+                {reviewed
+                  ? "Reviewed · Ready to export."
+                  : "Review changes before exporting."}
+                {reviewed && (
+                  <>
+                    {" "}
+                    <a
+                      href="#resume-export"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        const exportButton =
+                          document.getElementById("resume-export");
+                        exportButton?.scrollIntoView({ block: "center" });
+                        exportButton?.focus({ preventScroll: true });
+                      }}
+                    >
+                      Go to PDF export ↓
+                    </a>
+                  </>
+                )}
+              </p>
+            )}
+            {layout?.overflow && (
+              <div className="note overflow-note">
+                Spacing is at its compact limit. Shorten the text or explicitly
+                allow two pages. Content is never clipped.
+                {sourceJob && (
+                  <PixelButton disabled={!canUse || !!busy} onClick={concise}>
+                    Create concise version
+                  </PixelButton>
+                )}
+              </div>
+            )}
+            <div className="export-bar">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={twoPages}
+                  onChange={(e) => setTwoPages(e.target.checked)}
+                />
+                Allow two pages
+              </label>
+              <PixelButton
+                disabled={
+                  !!busy ||
+                  !canUse ||
+                  !resume.confirmed ||
+                  (requiresReview && !reviewed)
+                }
+                id="resume-export"
+                onClick={() => download(resume, twoPages)}
+              >
+                {busy === "Rendering PDF…" ? busy : "Print / Save as PDF"}
+              </PixelButton>
+            </div>
+            <p className="export-note">
+              Choose your browser’s built-in “Save as PDF”, A4, no headers or
+              footers, and background graphics. Check links in the saved file;
+              print preview may not activate them. Missing URLs are never added.
+            </p>
+          </section>
+          <section className="builder-tool-group">
+            <h3>Refine with AI</h3>
+            {sourceJob && (
+              <details>
+                <summary>Associated job description</summary>
+                <p className="source-job">{sourceJob}</p>
+              </details>
+            )}
+            <Field
+              label="Requested resume edits"
+              value={instructions}
+              multiline
+              onChange={setInstructions}
+            />
+            <PixelButton
+              disabled={!!busy || instructions.trim().length < 3}
+              onClick={() => onRefine(instructions)}
+            >
+              Refine with AI
+            </PixelButton>
+          </section>
+          <section className="builder-tool-group">
+            <h3>Save a draft copy</h3>
+            <Field
+              label="Resume version name"
+              value={title}
+              placeholder="e.g. Frontend developer · Acme"
+              maxLength={120}
+              onChange={setTitle}
+            />
+            <Field
+              label="Collection"
+              value={folder}
+              placeholder="e.g. Applications"
+              maxLength={80}
+              onChange={setFolder}
+            />
+            <PixelButton
+              disabled={!!busy || !canUse || !resume.confirmed || !title.trim()}
+              onClick={() => onSaveVersion(title, folder)}
+            >
+              ▣ Save draft copy
+            </PixelButton>
+            <p className="muted">
+              Every save creates an independent snapshot. Profile changes never
+              overwrite your saved versions.
+            </p>
+          </section>
+          <button className="edit" onClick={() => go("match")}>
+            Back to Job Match
+          </button>
         </aside>
-        <section className="resume-workspace">
+        <section className="resume-workspace" aria-label="Live resume preview">
           <div className="preview-toolbar">
             <h2>Live resume preview</h2>
             <span className={layout?.overflow ? "warning-label" : "fit-label"}>
@@ -265,77 +374,11 @@ export function Builder({
                 : "Measuring layout…"}
             </span>
           </div>
-          {requiresReview && (
-            <p className="note" aria-live="polite">
-              {reviewed
-                ? "Reviewed · Ready to export."
-                : "Review changes before exporting."}
-              {reviewed && (
-                <>
-                  {" "}
-                  <a
-                    href="#resume-export"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      const exportButton =
-                        document.getElementById("resume-export");
-                      exportButton?.scrollIntoView({ block: "center" });
-                      exportButton?.focus({ preventScroll: true });
-                    }}
-                  >
-                    Go to PDF export ↓
-                  </a>
-                </>
-              )}
-            </p>
-          )}
-          {reviewPanel}
-          {editing && !requiresReview && (
-            <ResumeEditor resume={resume} setResume={setResume} />
-          )}{" "}
-          {layout?.overflow && (
-            <div className="note overflow-note">
-              Spacing is at its compact limit. Shorten the text or explicitly
-              allow two pages. Content is never clipped.
-              {sourceJob && (
-                <PixelButton disabled={!canUse || !!busy} onClick={concise}>
-                  Create concise version
-                </PixelButton>
-              )}
-            </div>
-          )}
           <ResumePreview
             resume={resume}
             twoPages={twoPages}
             onLayout={measured}
           />
-          <div className="export-bar">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={twoPages}
-                onChange={(e) => setTwoPages(e.target.checked)}
-              />
-              Allow two pages
-            </label>
-            <PixelButton
-              disabled={
-                !!busy ||
-                !canUse ||
-                !resume.confirmed ||
-                (requiresReview && !reviewed)
-              }
-              id="resume-export"
-              onClick={() => download(resume, twoPages)}
-            >
-              {busy === "Rendering PDF…" ? busy : "Print / Save as PDF"}
-            </PixelButton>
-          </div>
-          <p className="export-note">
-            Choose your browser’s built-in “Save as PDF”, A4, no headers or
-            footers, and background graphics. Check links in the saved file;
-            print preview may not activate them. Missing URLs are never added.
-          </p>
         </section>
       </div>
     </>

@@ -29,11 +29,14 @@ export function TailoringReview({
     edit?: (ids: string[]) => void,
   ) => (
     <>
-      <ul>
-        {ids.map((id) => (
-          <li key={id}>{evidence.find((e) => e.id === id)?.text}</li>
-        ))}
-      </ul>
+      <details>
+        <summary>Approved sources</summary>
+        <ul>
+          {ids.map((id) => (
+            <li key={id}>{evidence.find((e) => e.id === id)?.text}</li>
+          ))}
+        </ul>
+      </details>
       {edit && (
         <details>
           <summary>Correct the approved sources for this wording</summary>
@@ -75,21 +78,28 @@ export function TailoringReview({
       className="panel resume-editor"
       aria-label="Review tailored resume"
     >
-      <h2>Compare with your approved profile</h2>
-      <p>
-        Compare changed wording with your approved facts. Unchanged and omitted
-        items are collapsed; expand them to make corrections. Your profile stays
-        unchanged. Review the full preview before approving export.
-      </p>
-      {warnings.map((w, i) => (
-        <p className="note" key={i}>
-          {w}
+      <h2>Review your draft</h2>
+      <details>
+        <summary>
+          Review guidance{warnings.length ? ` · ${warnings.length} notes` : ""}
+        </summary>
+        <p>
+          Compare the draft with your approved facts before exporting. Add new
+          facts in My Profile first.
         </p>
-      ))}
+        {warnings.map((warning, index) => (
+          <p className="note" key={index}>
+            {warning}
+          </p>
+        ))}
+      </details>
       {content.headline && (
         <details open>
           <summary>Professional positioning</summary>
-          <p>Master profile headline: {profile.headline}</p>
+          <details>
+            <summary>Approved headline</summary>
+            <p>{profile.headline}</p>
+          </details>
           <label className="form-field">
             Tailored headline
             <textarea
@@ -110,7 +120,10 @@ export function TailoringReview({
       )}
       <details open>
         <summary>Summary: approved source and draft</summary>
-        <p>{profile.summary}</p>
+        <details>
+          <summary>Approved summary</summary>
+          <p>{profile.summary}</p>
+        </details>
         {content.summarySourceFactIds &&
           sourceList(content.summarySourceFactIds, evidence, (ids) =>
             change((c) => {
@@ -163,10 +176,11 @@ export function TailoringReview({
           (v) => v.experienceId === e.id,
         );
         return (
-          <fieldset key={e.id}>
-            <legend>
-              {e.title} · {e.employer} · {e.dates}
-            </legend>
+          <details key={e.id}>
+            <summary>
+              {e.title} · {e.employer}
+            </summary>
+            <p className="muted">{e.dates}</p>
             <label className="check">
               <input
                 type="checkbox"
@@ -192,7 +206,7 @@ export function TailoringReview({
                 b.sourceAchievementIds.includes(a.id),
               );
               return (
-                <details key={a.id} open={!!bullet && bullet.text !== a.text}>
+                <details key={a.id}>
                   <summary>
                     Achievement {i + 1}.{k + 1} ·{" "}
                     {bullet
@@ -252,16 +266,13 @@ export function TailoringReview({
                 </details>
               );
             })}
-          </fieldset>
+          </details>
         );
       })}
       {profile.projects.map((p) => {
         const selected = content.projects.find((v) => v.projectId === p.id);
         return (
-          <details
-            key={p.id}
-            open={!!selected && selected.description !== p.description}
-          >
+          <details key={p.id}>
             <summary>
               {p.name} ·{" "}
               {selected
@@ -325,11 +336,6 @@ export function TailoringReview({
           </details>
         );
       })}
-      <p>
-        Focused checks do not prove every paraphrase. Compare responsibility
-        level, technologies, metrics and scope. New facts must first be added to
-        and approved in My Profile.
-      </p>
       <label className="check">
         <input
           type="checkbox"

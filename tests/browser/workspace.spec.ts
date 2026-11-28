@@ -370,6 +370,43 @@ test("optional analysis failure preserves data and does not block independent ta
   ).toBeEnabled();
   expect(await snapshot()).toEqual(before);
   expect(generated).toBe(0);
+  await expect(
+    page.getByRole("button", { name: "Open in CV Builder →" }),
+  ).toHaveCount(0);
+  let finishGeneration!: () => void;
+  const generationGate = new Promise<void>((resolve) => {
+    finishGeneration = resolve;
+  });
+  await page.route(
+    "**/api/generate-resume",
+    async (route) => {
+      await generationGate;
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: { message: "AI is temporarily unavailable." },
+        }),
+      });
+    },
+    { times: 1 },
+  );
+  await page
+    .getByRole("button", { name: "✦ Generate resume", exact: true })
+    .click();
+  try {
+    await expect(page.getByRole("status")).toContainText(
+      "Creating your tailored draft",
+    );
+  } finally {
+    finishGeneration();
+  }
+  await expect(page.locator("form").getByRole("alert")).toContainText(
+    "AI is temporarily unavailable.",
+  );
+  await expect(
+    page.getByRole("textbox", { name: "Job description" }),
+  ).toHaveValue(job);
   await page
     .getByRole("button", { name: "✦ Generate resume", exact: true })
     .click();
@@ -378,7 +415,7 @@ test("optional analysis failure preserves data and does not block independent ta
       .frameLocator('iframe[title="Resume preview"]')
       .getByText("Alex Example", { exact: true }),
   ).toBeVisible();
-  expect(generated).toBe(1);
+  expect(generated).toBe(2);
   expect(await snapshot()).toEqual(before);
 });
 test("one-call tailoring is independent, source-comparable and requires fresh resume review after edits", async ({
@@ -417,6 +454,31 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
     .click();
   const review = page.getByRole("region", { name: "Review tailored resume" });
   await expect(review).toBeVisible();
+  const sidebar = page.getByRole("complementary", {
+    name: "Resume editing and export",
+  });
+  const preview = page.getByRole("region", { name: "Live resume preview" });
+  await review.getByText("Developer · Acme", { exact: true }).click();
+  const sidebarBox = (await sidebar.boundingBox())!;
+  const previewBox = (await preview.boundingBox())!;
+  expect(previewBox.x).toBeGreaterThanOrEqual(sidebarBox.x + sidebarBox.width);
+  await review
+    .getByText("Achievement 1.1 · Changed wording", { exact: true })
+    .click();
+  const include = review.getByLabel("Include achievement 1.1", { exact: true });
+  const paper = page.frameLocator('iframe[title="Resume preview"]');
+  await include.uncheck();
+  await expect(
+    paper.getByText("Developed 3 accessible applications.", { exact: true }),
+  ).toHaveCount(0);
+  await include.check();
+  await expect(
+    paper.getByText("Built 3 accessible applications.", { exact: true }),
+  ).toBeVisible();
+  await review
+    .getByRole("textbox", { name: "Experience 1 bullet 1", exact: true })
+    .fill("Developed 3 accessible applications.");
+
   await expect(
     review.locator("p").filter({ hasText: "Original approved achievement:" }),
   ).toContainText("Built 3 accessible applications.");
@@ -472,6 +534,14 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
   );
   expect(after.resumes[0].formatVersion).toBe(2);
   expect(after.resumes[0].review.digest).toMatch(/^[a-f0-9]{64}$/);
+  await page.setViewportSize({ width: 390, height: 850 });
+  const controls = page.locator(".builder-pane-controls");
+  await controls.getByRole("button", { name: "Live preview" }).click();
+  await expect(preview).toBeVisible();
+  await expect(sidebar).toBeHidden();
+  await controls.getByRole("button", { name: "Edit resume" }).click();
+  await expect(sidebar).toBeVisible();
+  await expect(preview).toBeHidden();
 });
 
 test("historical manual resume snapshots reopen without conversion or loss", async ({
@@ -526,7 +596,9 @@ test("home guides the next step and changing the job clears analysis, including 
     page.getByRole("button", { name: "Complete your profile →" }),
   ).toBeEnabled();
   await approve(page);
-  await page.getByRole("button", { name: "Continue to job description →" }).click();
+  await page
+    .getByRole("button", { name: "Continue to job description →" })
+    .click();
   await expect(page.locator('[aria-current="step"]')).toContainText(
     "2. Add a job description",
   );
