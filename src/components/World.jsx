@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from "react";
+import { ResumeSteps } from "./ResumeSteps.jsx";
 export const destinations = [
-  ["profile", "My Profile", "♟", "Your story, your character", "#f6b6db"],
-  ["match", "Job Match", "✦", "Discover your strengths", "#a6e9ee"],
-  ["builder", "CV Builder", "▤", "Craft your next chapter", "#ffe1a0"],
-  ["library", "My Resumes", "▣", "Keep every version safe", "#bcebcf"],
+  ["profile", "My Profile"],
+  ["match", "Job Match"],
+  ["builder", "CV Builder"],
+  ["library", "My Resumes"],
 ];
 export function PixelButton({ children, className = "", ...props }) {
   return (
@@ -30,7 +31,7 @@ export function Scenery() {
     </div>
   );
 }
-export function World({ go, loaded, profileReady }) {
+export function World({ go, loaded, nextStage }) {
   const scene = useRef();
   return (
     <section
@@ -57,43 +58,29 @@ export function World({ go, loaded, profileReady }) {
           <br />
           job
         </h1>
-        <div className="hero-copy">
-          Your experience. A resume for your next role.
-        </div>
+        <div className="hero-copy">Tailor your resume to a specific job</div>
         <div className="next-step">
-          <p>
-            {profileReady
-              ? "Your approved profile is ready. Paste a job description to create your resume."
-              : "Start with your experience. Review and save your profile before creating a resume."}
-          </p>
           <PixelButton
             disabled={!loaded}
-            onClick={() => go(profileReady ? "match" : "profile")}
+            onClick={() =>
+              go(["profile", "match", "builder", "builder"][nextStage])
+            }
           >
-            {!loaded
-              ? "Opening workspace…"
-              : profileReady
-                ? "Create a resume →"
-                : "Complete your profile →"}
+            {loaded
+              ? [
+                  "Complete your profile →",
+                  "Create a resume →",
+                  "Review your draft",
+                  "Open your reviewed resume",
+                ][nextStage]
+              : "Opening workspace…"}
           </PixelButton>
         </div>
-        <div className="islands">
-          {destinations.map(([id, title, icon, copy, bg]) => (
-            <button
-              className="island"
-              style={{ "--bg": bg }}
-              onClick={() => go(id)}
-              key={id}
-            >
-              <div className="glyph" aria-hidden="true">
-                {icon}
-              </div>
-              <strong>{title}</strong>
-              <span>{copy}</span>
-              <i className="platform-texture" aria-hidden="true" />
-            </button>
-          ))}
-        </div>
+        <ResumeSteps
+          current={loaded ? nextStage : -1}
+          completed={nextStage}
+          detailed
+        />
       </div>
     </section>
   );

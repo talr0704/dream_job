@@ -526,6 +526,10 @@ test("home guides the next step and changing the job clears analysis, including 
     page.getByRole("button", { name: "Complete your profile →" }),
   ).toBeEnabled();
   await approve(page);
+  await page.getByRole("button", { name: "Continue to job description →" }).click();
+  await expect(page.locator('[aria-current="step"]')).toContainText(
+    "2. Add a job description",
+  );
   await page.goto("/");
   await page.getByRole("button", { name: "Create a resume →" }).click();
   const job = page.getByRole("textbox", {

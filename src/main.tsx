@@ -46,6 +46,7 @@ import {
   Screen,
   PixelButton,
 } from "./components/World.jsx";
+import { ResumeSteps } from "./components/ResumeSteps.jsx";
 import { Journal } from "./components/Journal.jsx";
 import { Match } from "./components/Match.jsx";
 import { TailoringReview } from "./components/TailoringReview";
@@ -525,6 +526,11 @@ function App() {
       "Historical profile loaded for review. Approve and save to create a new version.",
     );
   }
+  const builderStage = review ? 3 : 2;
+  const nextStage =
+    content && sourceJob ? builderStage : master.current ? 1 : 0;
+  const activeStage =
+    screen === "profile" ? 0 : screen === "match" ? 1 : builderStage;
   return (
     <div className="shell">
       <header className="top">
@@ -634,7 +640,7 @@ function App() {
           </div>
         )}
         {screen === "home" ? (
-          <World go={go} loaded={loaded} profileReady={!!master.current} />
+          <World go={go} loaded={loaded} nextStage={nextStage} />
         ) : (
           <Screen
             id={screen}
@@ -647,6 +653,11 @@ function App() {
               </div>
             ) : (
               <>
+                {(screen === "profile" ||
+                  screen === "match" ||
+                  (screen === "builder" && content && sourceJob)) && (
+                  <ResumeSteps current={activeStage} completed={nextStage} />
+                )}
                 {screen === "profile" && (
                   <Journal
                     key={revision}
@@ -655,6 +666,7 @@ function App() {
                     }}
                     profile={profile}
                     onSave={saveProfile}
+                    onContinue={() => go("match")}
                     canUse={canUse}
                     busy={!!busy}
                     request={request}

@@ -68,12 +68,15 @@ test("automatic evidence-ranked drafts change competencies, headlines and projec
       body: await response.text(),
     });
   });
+  const currentStep = page.locator('[aria-current="step"]');
   await page.goto("/");
+  await expect(currentStep).toContainText("1. Set up your profile");
   await page.evaluate(async (profile) => {
     const { db } = await import("/src/lib/storage.ts");
     await db.approveProfile(profile, true);
   }, evidenceProfile);
   await page.reload();
+  await expect(currentStep).toContainText("2. Add a job description");
   for (const sample of engineCases) {
     await page.getByRole("button", { name: "Job Match", exact: true }).click();
     await page
@@ -82,6 +85,7 @@ test("automatic evidence-ranked drafts change competencies, headlines and projec
     await page
       .getByRole("button", { name: "✦ Generate resume", exact: true })
       .click();
+    await expect(currentStep).toContainText("3. Review the draft");
     const plan = planTailoring(evidenceProfile, sample.job);
     const preview = page.frameLocator('iframe[title="Resume preview"]');
     await expect(preview.locator(".role")).toHaveText(plan.headline.text);
@@ -149,6 +153,9 @@ test("automatic evidence-ranked drafts change competencies, headlines and projec
   await page
     .getByLabel("I reviewed this tailored resume against the approved profile.")
     .check();
+  await expect(currentStep).toContainText("4. Save as PDF");
+  await page.getByRole("link", { name: "Go to PDF export ↓" }).click();
+  await expect(page.getByRole("button", { name: "Print / Save as PDF" })).toBeFocused();
   await page.context().addInitScript(() => {
     window.print = () => {
       document.documentElement.dataset.printed = "yes";
