@@ -22,7 +22,7 @@ import {
   type SavedResumeV2,
   isResumeV2,
 } from "./lib/storage";
-import { DreamJobClient } from "./lib/api";
+import { ClientError, DreamJobClient } from "./lib/api";
 import {
   toJournal,
   fromJournal,
@@ -85,6 +85,7 @@ function App() {
     [resume, setResume] = useState<any>(emptyProfile),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
+    [needsAccess, setNeedsAccess] = useState(false),
     [message, setMessage] = useState(""),
     [items, setItems] = useState<any[]>([]),
     [twoPages, setTwoPages] = useState(false),
@@ -162,7 +163,8 @@ function App() {
     );
   }
   function go(id: string) {
-    location.hash = id;
+    if (location.hash !== `#${id}`)
+      window.history.pushState(null, "", `#${id}`);
     setScreen(id);
     setError("");
     setMessage("");
@@ -170,6 +172,7 @@ function App() {
   }
   async function task(label: string, fn: () => Promise<void>) {
     setBusy(label);
+    setNeedsAccess(false);
     exportOverflow.current = null;
     setError("");
     setMessage("");
@@ -178,6 +181,12 @@ function App() {
       return true;
     } catch (e) {
       exportOverflow.current = e instanceof A4OverflowError ? e : null;
+      setNeedsAccess(
+        e instanceof ClientError &&
+          ["AUTH_REQUIRED", "ACCESS_DENIED", "NETWORK_OR_ACCESS"].includes(
+            e.code,
+          ),
+      );
       setError(e instanceof Error ? e.message : "Operation failed");
       return false;
     } finally {
@@ -567,7 +576,7 @@ function App() {
         )}
       </div>
       <main>
-        {error && (
+        {error && (screen !== "match" || !loaded) && (
           <div className="error" role="alert">
             {error}
             <button
@@ -679,6 +688,8 @@ function App() {
                     job={job}
                     setJob={changeJob}
                     result={result}
+                    error={error}
+                    onSignIn={needsAccess ? account : undefined}
                     generate={generate}
                     analyze={analyze}
                     busy={busy}
