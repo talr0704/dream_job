@@ -465,9 +465,15 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
   const sidebarBox = (await sidebar.boundingBox())!;
   const previewBox = (await preview.boundingBox())!;
   expect(previewBox.x).toBeGreaterThanOrEqual(sidebarBox.x + sidebarBox.width);
-  await review
-    .getByText("Achievement 1.1 · Changed wording", { exact: true })
-    .click();
+  const achievement = review.locator(".draft-bullet").filter({
+    has: page.getByText("Achievement 1.1", { exact: true }),
+  });
+  const badge = achievement.locator(".draft-status");
+  await expect(badge).toHaveText("Changed wording");
+  const changedColor = await badge.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  await achievement.locator("summary").click();
   const include = review.getByLabel("Include achievement 1.1", { exact: true });
   const paper = page.frameLocator('iframe[title="Resume preview"]');
   const draftSummary = review.getByRole("textbox", {
@@ -480,10 +486,21 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
     paper.locator(".section").first().locator(".content"),
   ).toHaveText("");
   await include.uncheck();
+  await expect(badge).toHaveText("Omitted");
+  const omittedColor = await badge.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+
   await expect(
     paper.getByText("Developed 3 accessible applications.", { exact: true }),
   ).toHaveCount(0);
   await include.check();
+  await expect(badge).toHaveText("Unchanged");
+  const unchangedColor = await badge.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  expect(new Set([changedColor, omittedColor, unchangedColor]).size).toBe(3);
+
   await draftSummary.fill(previousSummary);
   await expect(
     paper.getByText("Built 3 accessible applications.", { exact: true }),

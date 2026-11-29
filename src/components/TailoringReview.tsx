@@ -4,6 +4,18 @@ import {
   type ProfessionalProfile,
 } from "../../shared/contracts";
 import { baseContent } from "../../shared/tailoring";
+function DraftStatus({ text, original }: { text?: string; original: string }) {
+  if (text === undefined)
+    return <span className="draft-status draft-status--omitted">Omitted</span>;
+  if (text === original)
+    return (
+      <span className="draft-status draft-status--unchanged">Unchanged</span>
+    );
+  return (
+    <span className="draft-status draft-status--changed">Changed wording</span>
+  );
+}
+
 export function TailoringReview({
   profile,
   content,
@@ -21,6 +33,7 @@ export function TailoringReview({
   busy: boolean;
   warnings: string[];
 }) {
+  const baseline = baseContent(profile);
   const change = (fn: (c: ResumeContent) => void) => {
     const c = structuredClone(content);
     fn(c);
@@ -44,7 +57,13 @@ export function TailoringReview({
       )}
       {content.headline && (
         <details open>
-          <summary>Headline</summary>
+          <summary>
+            Headline{" "}
+            <DraftStatus
+              text={content.headline.text}
+              original={profile.headline}
+            />
+          </summary>
           <label className="form-field">
             Tailored headline
             <textarea
@@ -59,7 +78,10 @@ export function TailoringReview({
         </details>
       )}
       <details open>
-        <summary>Summary</summary>
+        <summary>
+          Summary{" "}
+          <DraftStatus text={content.summary} original={profile.summary} />
+        </summary>
         <label className="form-field">
           Tailored summary
           <textarea
@@ -117,7 +139,7 @@ export function TailoringReview({
                     c.experience = event.target.checked
                       ? [
                           ...c.experience,
-                          baseContent(profile).experience.find(
+                          baseline.experience.find(
                             (v) => v.experienceId === e.id,
                           )!,
                         ]
@@ -134,12 +156,10 @@ export function TailoringReview({
               return (
                 <details className="draft-bullet" key={a.id}>
                   <summary>
-                    Achievement {i + 1}.{k + 1} ·{" "}
-                    {bullet
-                      ? bullet.text !== a.text
-                        ? "Changed wording"
-                        : "Unchanged"
-                      : "Omitted"}
+                    <span>
+                      Achievement {i + 1}.{k + 1}
+                    </span>{" "}
+                    <DraftStatus text={bullet?.text} original={a.text} />
                   </summary>
                   <label className="check">
                     <input
@@ -189,15 +209,15 @@ export function TailoringReview({
       })}
       {profile.projects.map((p) => {
         const selected = content.projects.find((v) => v.projectId === p.id);
+        const original = baseline.projects.find((v) => v.projectId === p.id)!;
         return (
           <details key={p.id}>
             <summary>
-              {p.name} ·{" "}
-              {selected
-                ? selected.description !== p.description
-                  ? "Changed wording"
-                  : "Unchanged"
-                : "Omitted"}
+              {p.name}{" "}
+              <DraftStatus
+                text={selected?.description}
+                original={original.description}
+              />
             </summary>
             <label className="check">
               <input
@@ -207,12 +227,7 @@ export function TailoringReview({
                 onChange={(event) =>
                   change((c) => {
                     c.projects = event.target.checked
-                      ? [
-                          ...c.projects,
-                          baseContent(profile).projects.find(
-                            (v) => v.projectId === p.id,
-                          )!,
-                        ]
+                      ? [...c.projects, original]
                       : c.projects.filter((v) => v.projectId !== p.id);
                   })
                 }

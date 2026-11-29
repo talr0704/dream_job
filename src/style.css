@@ -1777,3 +1777,27 @@ pre {
   color: #295b4a;
   font-weight: 700;
 }
+
+.draft-status {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.draft-status--changed {
+  color: #183e78;
+  background: #dceaff;
+}
+.draft-status--unchanged {
+  color: #414650;
+  background: #e9eaf0;
+}
+.draft-status--omitted {
+  color: #75400b;
+  background: #ffe8c3;
+}
