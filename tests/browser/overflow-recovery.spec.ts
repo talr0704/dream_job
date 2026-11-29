@@ -15,7 +15,7 @@ const longProfile = {
     provenance: null,
   })),
 };
-test("an overflowing historical resume recovers after edits and clears its stale export error", async ({
+test("an overflowing historical resume requires shortening even with a saved two-page flag", async ({
   page,
 }) => {
   await page.goto("/");
@@ -40,18 +40,15 @@ test("an overflowing historical resume recovers after edits and clears its stale
   await page.getByRole("button", { name: "My Resumes", exact: true }).click();
   await page.getByRole("button", { name: "Open & edit", exact: true }).click();
   await expect(page.locator(".overflow-note")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Print / Save as PDF", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Content exceeds the selected A4 page limit",
-  );
+  await expect(
+    page.getByRole("button", { name: "Print / Save as PDF", exact: true }),
+  ).toBeDisabled();
   await page.getByRole("button", { name: "Edit resume", exact: true }).click();
   for (let i = 1; i <= 6; i++)
     await page
       .getByRole("textbox", { name: `Project ${i}`, exact: true })
       .fill("Built accessible interfaces.");
-  await page.getByLabel("Allow two pages").uncheck();
+  await expect(page.getByLabel("Allow two pages")).toHaveCount(0);
   await expect(page.locator(".fit-label")).toContainText("A4 fit");
   await expect(page.locator(".overflow-note")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
@@ -88,12 +85,9 @@ test("an overflowing historical resume recovers after edits and clears its stale
     .getByRole("textbox", { name: "Project 1", exact: true })
     .fill(longProfile.projects[0].description);
   await expect(page.locator(".overflow-note")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Print / Save as PDF", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Content exceeds the selected A4 page limit",
-  );
+  await expect(
+    page.getByRole("button", { name: "Print / Save as PDF", exact: true }),
+  ).toBeDisabled();
   await page.route("**/api/refine-resume", (route) =>
     route.fulfill({
       status: 401,
@@ -154,21 +148,16 @@ test("tailored content removal revalidates layout but still requires fresh user 
   await page.getByRole("button", { name: "My Resumes", exact: true }).click();
   await page.getByRole("button", { name: "Open & edit", exact: true }).click();
   await expect(page.locator(".overflow-note")).toBeVisible();
-  // A cached preview may warn, but must not prevent a fresh export validation.
-  await page
-    .getByRole("button", { name: "Print / Save as PDF", exact: true })
-    .click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Content exceeds the selected A4 page limit",
-  );
+  // Prior review does not allow an oversized draft to export.
+  await expect(
+    page.getByRole("button", { name: "Print / Save as PDF", exact: true }),
+  ).toBeDisabled();
   for (const project of longProfile.projects) {
-    const section = page
-      .locator("details")
-      .filter({
-        has: page.getByLabel(`Include project ${project.name}`, {
-          exact: true,
-        }),
-      });
+    const section = page.locator("details").filter({
+      has: page.getByLabel(`Include project ${project.name}`, {
+        exact: true,
+      }),
+    });
     await expect(section).not.toHaveAttribute("open");
     await section.locator("summary").first().click();
     await page

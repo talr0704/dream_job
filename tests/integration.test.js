@@ -31,7 +31,7 @@ async function pdfInfo(buffer) {
   await task.destroy();
   return result;
 }
-test("short, medium and long layouts retain all text; overflow requires explicit opt in", async () => {
+test("short, medium and long layouts retain all text; overflow blocks export", async () => {
   const browser = await getBrowser();
   const page = await browser.newPage();
   for (const [name, summary] of [
@@ -78,12 +78,10 @@ test("PDF is one A4 page with searchable text and real clickable links", async (
   );
   assert.ok(info.links.some((x) => x.url?.startsWith("mailto:")));
 });
-test("moderate overflow exports two pages only when requested", async () => {
+test("moderate overflow is rejected even when a legacy caller requests two pages", async () => {
   const longer = { ...p, summary: Array(4).fill(p.summary).join(" ") };
   await assert.rejects(exportPDF(longer), /exceeds one/);
-  const info = await pdfInfo(await exportPDF(longer, true));
-  assert.equal(info.count, 2);
-  assert.ok(info.text.includes("Technical solutions"));
+  await assert.rejects(exportPDF(longer, true), /exceeds one/);
 });
 
 test("fitPaper resets prior overflow after text edits and the shortened model exports one A4 page", async () => {

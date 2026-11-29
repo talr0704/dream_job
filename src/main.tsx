@@ -88,7 +88,6 @@ function App() {
     [needsAccess, setNeedsAccess] = useState(false),
     [message, setMessage] = useState(""),
     [items, setItems] = useState<any[]>([]),
-    [twoPages, setTwoPages] = useState(false),
     [loaded, setLoaded] = useState(false),
     [legacy, setLegacy] = useState<any>(legacyBrowserProfile),
     [history, setHistory] = useState<any[]>([]),
@@ -277,7 +276,6 @@ function App() {
       setReview(null);
       setResume(contentToJournal(p, r.content));
       setSourceJob(job);
-      setTwoPages(false);
       go("builder");
       setMessage(
         "Tailored draft generated. Review every claim before exporting.",
@@ -341,7 +339,7 @@ function App() {
       setMessage("Refined draft ready. Master profile is unchanged.");
     });
   }
-  async function download(p: any, pages = false) {
+  async function download(p: any) {
     return task("Rendering PDF…", async () => {
       if (contentRef.current && sourceProfile.current) {
         const current = contentRef.current,
@@ -355,7 +353,7 @@ function App() {
         p = contentToJournal(source, current);
       }
       profileSchema.parse(p);
-      await printResume(p, pages);
+      await printResume(p);
       setMessage("Check the saved PDF and its links before sending it.");
     });
   }
@@ -370,7 +368,7 @@ function App() {
           profile: sourceProfile.current,
           content: contentRef.current,
           jobDescription: sourceJob,
-          twoPages,
+          twoPages: false,
           createdAt: new Date().toISOString(),
           review,
           warnings: contentWarnings,
@@ -388,7 +386,7 @@ function App() {
         id: crypto.randomUUID(),
         title: title.trim(),
         folder: folder.trim(),
-        twoPages,
+        twoPages: false,
         jobDescription: sourceJob,
         profile: sourceProfile.current,
         resume: tailored.current,
@@ -474,7 +472,6 @@ function App() {
       analysisRevision.current += 1;
       setJob(r.jobDescription);
       setResult(item.analysis);
-      setTwoPages(r.twoPages);
       go("builder");
       setMessage(
         "Historical snapshot opened. Save as a new version to keep edits.",
@@ -714,8 +711,6 @@ function App() {
                         />
                       ) : null
                     }
-                    twoPages={twoPages}
-                    setTwoPages={setTwoPages}
                     busy={busy}
                     canUse={canUse}
                     download={download}

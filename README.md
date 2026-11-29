@@ -7,7 +7,7 @@ A local resume workspace with a pixel-art interface and a professional A4 export
 1. Import professional information or enter it manually. Review, approve and save your profile.
 2. Paste a job description and generate a tailored resume. Fit analysis is optional and does not block generation. Editing the job description clears its displayed analysis.
 3. Compare changed wording with approved facts. Expand unchanged or omitted items when needed. Save a draft copy at any time; review is required before export and edits clear that review.
-4. Choose **Print / Save as PDF**, then your browser’s Save as PDF option: A4, no headers or footers, background graphics enabled.
+4. Choose **Print / Save as PDF**, then your browser’s Save as PDF option: A4, no headers or footers, background graphics enabled. Shorten drafts that exceed one A4 page before exporting.
 
 Generation and refinement each use one structured AI call. Protected facts come from the approved profile. Automated guards help flag unsupported changes; human review remains necessary. See [evidence-ranked tailoring](docs/evidence-ranked-tailoring.md) for the current composition pipeline and [workflow boundaries](docs/simplified-architecture.md) for persistence and compatibility.
 

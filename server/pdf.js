@@ -26,27 +26,18 @@ export async function getBrowser() {
     });
   return browserPromise;
 }
-export async function exportPDF(profile, twoPages = false) {
+export async function exportPDF(profile) {
   const browser = await getBrowser();
   const page = await browser.newPage();
   try {
     await page.route("**/*", (route) => route.abort());
-    await page.setContent(
-      resumeDocument(profile, { pages: twoPages ? "two" : "one" }),
-    );
+    await page.setContent(resumeDocument(profile));
     await page.emulateMedia({ media: "print" });
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.evaluate(fitPaper);
-    if (layout.overflow && !twoPages) {
+    if (layout.overflow) {
       const error = new Error(
-        "Resume exceeds one A4 page. Request a concise version or choose two pages.",
-      );
-      error.status = 422;
-      throw error;
-    }
-    if (twoPages && layout.height > layout.limit * 2 - 8) {
-      const error = new Error(
-        "Content exceeds two pages. Shorten the resume before exporting.",
+        "Resume exceeds one A4 page. Shorten the resume before exporting.",
       );
       error.status = 422;
       throw error;
@@ -57,9 +48,9 @@ export async function exportPDF(profile, twoPages = false) {
       preferCSSPageSize: true,
     });
     const doc = await PDFDocument.load(pdf);
-    if (doc.getPageCount() > (twoPages ? 2 : 1)) {
+    if (doc.getPageCount() !== 1) {
       const error = new Error(
-        "Rendered PDF exceeds the selected page count. Shorten content before exporting.",
+        "Rendered PDF must fit one A4 page. Shorten content before exporting.",
       );
       error.status = 422;
       throw error;
