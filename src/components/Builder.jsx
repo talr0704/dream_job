@@ -1,6 +1,13 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import {
   resumeDocument,
+  renderResume,
   fitPaper,
   exceedsPageLimit,
 } from "../../shared/render.js";
@@ -9,29 +16,39 @@ export function ResumePreview({ resume, twoPages, onLayout }) {
   const [actualSize, setActualSize] = useState(false);
   const frame = useRef(),
     viewport = useRef();
-  const source = useMemo(
-    () => resumeDocument(resume, { pages: twoPages ? "two" : "one" }),
+  const [initialDocument] = useState(() =>
+    resumeDocument(resume, {
+      pages: twoPages ? "two" : "one",
+    }),
+  );
+  const markup = useMemo(
+    () => renderResume(resume, { pages: twoPages ? "two" : "one" }),
     [resume, twoPages],
   );
+  function renderDraft() {
+    const doc = frame.current?.contentDocument;
+    if (!doc?.querySelector(".paper")) return;
+    // Keep the frame mounted so a keystroke does not reload the preview.
+    doc.body.innerHTML = markup;
+    void measure();
+  }
+  useLayoutEffect(renderDraft, [markup]);
   async function measure() {
     const iframe = frame.current;
     const doc = iframe?.contentDocument;
-    if (!doc?.querySelector(".paper")) return;
+    const paper = doc?.querySelector(".paper");
+    if (!paper) return;
     await doc.fonts.ready;
     // Ignore font/load callbacks from documents replaced by a newer edit.
     if (
       frame.current !== iframe ||
       iframe.contentDocument !== doc ||
+      !paper.isConnected ||
       !viewport.current?.clientWidth
     )
       return;
-    const layout = iframe.contentWindow.Function(
-      "return (" + fitPaper.toString() + ")()",
-    )();
-    const height = Math.ceil(
-      iframe.contentDocument.querySelector(".paper").getBoundingClientRect()
-        .height + 2,
-    );
+    const layout = fitPaper(doc);
+    const height = Math.ceil(paper.getBoundingClientRect().height + 2);
     const width = actualSize
       ? 794
       : Math.max(1, Math.min(794, viewport.current.clientWidth - 32));
@@ -53,7 +70,7 @@ export function ResumePreview({ resume, twoPages, onLayout }) {
       observer.disconnect();
       cancelAnimationFrame(pendingFrame);
     };
-  }, [actualSize, source]);
+  }, [actualSize, markup]);
   return (
     <>
       <div className="zoom-controls">
@@ -76,10 +93,9 @@ export function ResumePreview({ resume, twoPages, onLayout }) {
         <div className="paper-stage">
           <iframe
             title="Resume preview"
-            key={source}
             ref={frame}
-            srcDoc={source}
-            onLoad={measure}
+            srcDoc={initialDocument}
+            onLoad={renderDraft}
           />
         </div>
       </div>

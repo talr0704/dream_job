@@ -467,11 +467,21 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
     .click();
   const include = review.getByLabel("Include achievement 1.1", { exact: true });
   const paper = page.frameLocator('iframe[title="Resume preview"]');
+  const draftSummary = review.getByRole("textbox", {
+    name: "Tailored summary",
+    exact: true,
+  });
+  const previousSummary = await draftSummary.inputValue();
+  await draftSummary.clear();
+  await expect(
+    paper.locator(".section").first().locator(".content"),
+  ).toHaveText("");
   await include.uncheck();
   await expect(
     paper.getByText("Developed 3 accessible applications.", { exact: true }),
   ).toHaveCount(0);
   await include.check();
+  await draftSummary.fill(previousSummary);
   await expect(
     paper.getByText("Built 3 accessible applications.", { exact: true }),
   ).toBeVisible();
@@ -480,7 +490,7 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
     .fill("Developed 3 accessible applications.");
 
   await expect(
-    review.locator("p").filter({ hasText: "Original approved achievement:" }),
+    review.locator("p").filter({ hasText: "Approved wording:" }),
   ).toContainText("Built 3 accessible applications.");
   await expect(
     page.getByRole("textbox", { name: "Experience 1 bullet 1", exact: true }),
