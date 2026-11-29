@@ -1763,3 +1763,16 @@ pre {
     max-height: none;
   }
 }
+
+.draft-options {
+  padding: 6px 0;
+}
+.draft-bullet {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid #dcc2d9;
+}
+.draft-bullet-source {
+  margin-block: 8px;
+  color: var(--secondary);
+  font-size: 0.9rem;
+}

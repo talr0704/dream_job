@@ -26,47 +26,31 @@ export function TailoringReview({
   const sourceList = (
     ids: string[],
     eligible = evidence,
-    edit?: (ids: string[]) => void,
+    edit: (ids: string[]) => void = () => {},
   ) => (
-    <>
-      <details>
-        <summary>Approved sources</summary>
-        <ul>
-          {ids.map((id) => (
-            <li key={id}>{evidence.find((e) => e.id === id)?.text}</li>
-          ))}
-        </ul>
-      </details>
-      {edit && (
-        <details>
-          <summary>Correct the approved sources for this wording</summary>
-          <p>
-            Sources were selected automatically. Adjust them only when
-            correcting this draft; this never changes your profile.
-          </p>
-          {eligible.map((fact) => (
-            <label className="check" key={fact.id}>
-              <input
-                type="checkbox"
-                checked={ids.includes(fact.id)}
-                disabled={
-                  busy ||
-                  (ids.includes(fact.id) ? ids.length === 1 : ids.length >= 20)
-                }
-                onChange={(event) =>
-                  edit(
-                    event.target.checked
-                      ? [...ids, fact.id]
-                      : ids.filter((id) => id !== fact.id),
-                  )
-                }
-              />
-              {fact.text}
-            </label>
-          ))}
-        </details>
-      )}
-    </>
+    <details>
+      <summary>Source facts ({ids.length})</summary>
+      {eligible.map((fact) => (
+        <label className="check" key={fact.id}>
+          <input
+            type="checkbox"
+            checked={ids.includes(fact.id)}
+            disabled={
+              busy ||
+              (ids.includes(fact.id) ? ids.length === 1 : ids.length >= 20)
+            }
+            onChange={(event) =>
+              edit(
+                event.target.checked
+                  ? [...ids, fact.id]
+                  : ids.filter((id) => id !== fact.id),
+              )
+            }
+          />
+          {fact.text}
+        </label>
+      ))}
+    </details>
   );
   const change = (fn: (c: ResumeContent) => void) => {
     const c = structuredClone(content);
@@ -79,23 +63,19 @@ export function TailoringReview({
       aria-label="Review tailored resume"
     >
       <h2>Review your draft</h2>
-      <details>
-        <summary>
-          Review guidance{warnings.length ? ` · ${warnings.length} notes` : ""}
-        </summary>
-        <p>
-          Compare the draft with your approved facts before exporting. Add new
-          facts in My Profile first.
-        </p>
-        {warnings.map((warning, index) => (
-          <p className="note" key={index}>
-            {warning}
-          </p>
-        ))}
-      </details>
+      {warnings.length > 0 && (
+        <details>
+          <summary>AI notes ({warnings.length})</summary>
+          <ul>
+            {warnings.map((warning, index) => (
+              <li key={index}>{warning}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       {content.headline && (
         <details open>
-          <summary>Professional positioning</summary>
+          <summary>Headline</summary>
           <details>
             <summary>Approved headline</summary>
             <p>{profile.headline}</p>
@@ -119,7 +99,7 @@ export function TailoringReview({
         </details>
       )}
       <details open>
-        <summary>Summary: approved source and draft</summary>
+        <summary>Summary</summary>
         <details>
           <summary>Approved summary</summary>
           <p>{profile.summary}</p>
@@ -143,11 +123,8 @@ export function TailoringReview({
         </label>
       </details>
       <details>
-        <summary>Review selected skills</summary>
-        <fieldset>
-          <legend>
-            Automatically selected approved skills (optional corrections)
-          </legend>
+        <summary>Skills</summary>
+        <div className="draft-options">
           {profile.skills.map((s) => (
             <label className="check" key={s.id}>
               <input
@@ -169,7 +146,7 @@ export function TailoringReview({
               {s.text}
             </label>
           ))}
-        </fieldset>
+        </div>
       </details>
       {profile.experience.map((e, i) => {
         const selected = content.experience.find(
@@ -180,7 +157,6 @@ export function TailoringReview({
             <summary>
               {e.title} · {e.employer}
             </summary>
-            <p className="muted">{e.dates}</p>
             <label className="check">
               <input
                 type="checkbox"
@@ -206,7 +182,7 @@ export function TailoringReview({
                 b.sourceAchievementIds.includes(a.id),
               );
               return (
-                <details key={a.id}>
+                <details className="draft-bullet" key={a.id}>
                   <summary>
                     Achievement {i + 1}.{k + 1} ·{" "}
                     {bullet
@@ -215,9 +191,6 @@ export function TailoringReview({
                         : "Unchanged"
                       : "Omitted"}
                   </summary>
-                  <p>
-                    <strong>Original approved achievement:</strong> {a.text}
-                  </p>
                   <label className="check">
                     <input
                       type="checkbox"
@@ -241,7 +214,7 @@ export function TailoringReview({
                     />
                     Include achievement {i + 1}.{k + 1}
                   </label>
-                  {bullet ? (
+                  {bullet && (
                     <label className="form-field">
                       Experience {i + 1} bullet {k + 1}
                       <textarea
@@ -257,10 +230,10 @@ export function TailoringReview({
                         }
                       />
                     </label>
-                  ) : (
-                    <p className="muted">
-                      Not included in this resume. The approved source is
-                      unchanged.
+                  )}
+                  {(!bullet || bullet.text !== a.text) && (
+                    <p className="draft-bullet-source">
+                      <strong>Approved wording:</strong> {a.text}
                     </p>
                   )}
                 </details>
@@ -281,10 +254,14 @@ export function TailoringReview({
                   : "Unchanged"
                 : "Omitted"}
             </summary>
-            <p>
-              Approved project:{" "}
-              {[p.description, ...p.achievements.map((a) => a.text)].join(" ")}
-            </p>
+            <details>
+              <summary>Approved project</summary>
+              <p>
+                {[p.description, ...p.achievements.map((a) => a.text)].join(
+                  " ",
+                )}
+              </p>
+            </details>
             {selected?.sourceFactIds &&
               sourceList(
                 selected.sourceFactIds,

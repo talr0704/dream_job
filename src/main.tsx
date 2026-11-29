@@ -31,7 +31,7 @@ import {
   displayAnalysis,
   applyManualText,
 } from "./lib/adapter";
-import { contentToJournal } from "./lib/content-adapter";
+import { contentToJournal, draftToJournal } from "./lib/content-adapter";
 import {
   contentDigest,
   baseContent,
@@ -427,11 +427,7 @@ function App() {
     contentRef.current = next;
     setContentState(next);
     setReview(null);
-    try {
-      setResume(contentToJournal(sourceProfile.current, next));
-    } catch {
-      /* Preserve incomplete editor input until corrected. */
-    }
+    setResume(draftToJournal(sourceProfile.current, next));
   }
   function approveContent(checked: boolean) {
     if (!checked) {
