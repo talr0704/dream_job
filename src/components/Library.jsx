@@ -96,9 +96,7 @@ export function Library({
                 </PixelButton>
                 <PixelButton
                   disabled={!canUse || !!busy}
-                  onClick={() =>
-                    onDownload(item.profile, item.twoPages || false)
-                  }
+                  onClick={() => onDownload(item.profile)}
                 >
                   Print / Save as PDF
                 </PixelButton>

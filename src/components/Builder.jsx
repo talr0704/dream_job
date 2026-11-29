@@ -5,26 +5,14 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import {
-  resumeDocument,
-  renderResume,
-  fitPaper,
-  exceedsPageLimit,
-} from "../../shared/render.js";
+import { resumeDocument, renderResume, fitPaper } from "../../shared/render.js";
 import { PixelButton, Field } from "./World.jsx";
-export function ResumePreview({ resume, twoPages, onLayout }) {
+export function ResumePreview({ resume, onLayout }) {
   const [actualSize, setActualSize] = useState(false);
   const frame = useRef(),
     viewport = useRef();
-  const [initialDocument] = useState(() =>
-    resumeDocument(resume, {
-      pages: twoPages ? "two" : "one",
-    }),
-  );
-  const markup = useMemo(
-    () => renderResume(resume, { pages: twoPages ? "two" : "one" }),
-    [resume, twoPages],
-  );
+  const [initialDocument] = useState(() => resumeDocument(resume));
+  const markup = useMemo(() => renderResume(resume), [resume]);
   function renderDraft() {
     const doc = frame.current?.contentDocument;
     if (!doc?.querySelector(".paper")) return;
@@ -177,8 +165,6 @@ function ResumeEditor({ resume, setResume }) {
 export function Builder({
   resume,
   setResume,
-  twoPages,
-  setTwoPages,
   busy,
   canUse,
   download,
@@ -203,15 +189,11 @@ export function Builder({
     [measurement, setMeasurement] = useState(null),
     [title, setTitle] = useState(""),
     [folder, setFolder] = useState("");
-  // A layout belongs to an exact resume object and page selection, never the
-  // preceding iframe document while a new srcDoc is loading.
-  const layout =
-    measurement?.resume === resume && measurement?.twoPages === twoPages
-      ? measurement.layout
-      : null;
+  // A layout belongs to the resume measured by the current preview.
+  const layout = measurement?.resume === resume ? measurement.layout : null;
   function measured(next) {
-    setMeasurement({ resume, twoPages, layout: next });
-    if (!exceedsPageLimit(next, twoPages)) onLayoutValidated();
+    setMeasurement({ resume, layout: next });
+    if (!next.overflow) onLayoutValidated();
   }
   return (
     <>
@@ -290,8 +272,7 @@ export function Builder({
             )}
             {layout?.overflow && (
               <div className="note overflow-note">
-                Spacing is at its compact limit. Shorten the text or explicitly
-                allow two pages. Content is never clipped.
+                Shorten your draft to fit one A4 page before exporting.
                 {sourceJob && (
                   <PixelButton disabled={!canUse || !!busy} onClick={concise}>
                     Create concise version
@@ -300,23 +281,16 @@ export function Builder({
               </div>
             )}
             <div className="export-bar">
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={twoPages}
-                  onChange={(e) => setTwoPages(e.target.checked)}
-                />
-                Allow two pages
-              </label>
               <PixelButton
                 disabled={
                   !!busy ||
                   !canUse ||
                   !resume.confirmed ||
+                  layout?.overflow ||
                   (requiresReview && !reviewed)
                 }
                 id="resume-export"
-                onClick={() => download(resume, twoPages)}
+                onClick={() => download(resume)}
               >
                 {busy === "Rendering PDF…" ? busy : "Print / Save as PDF"}
               </PixelButton>
@@ -390,11 +364,7 @@ export function Builder({
                 : "Measuring layout…"}
             </span>
           </div>
-          <ResumePreview
-            resume={resume}
-            twoPages={twoPages}
-            onLayout={measured}
-          />
+          <ResumePreview resume={resume} onLayout={measured} />
         </section>
       </div>
     </>
