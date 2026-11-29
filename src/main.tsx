@@ -374,9 +374,6 @@ function App() {
           warnings: contentWarnings,
         });
         setItems(await listItems());
-        setMessage(
-          "Independent resume draft saved locally. Review remains separate from profile approval.",
-        );
         return;
       }
       if (!sourceProfile.current || !tailored.current)
@@ -395,7 +392,6 @@ function App() {
         manualProfile: structuredClone(resume),
       });
       setItems(await listItems());
-      setMessage("Independent resume version saved locally.");
     });
   }
   async function organize(id: string, patch: any) {
