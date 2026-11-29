@@ -73,6 +73,9 @@ test("review, approval, reload, match, immutable snapshots, duplicate, delete, b
   await page
     .getByRole("button", { name: "▣ Save draft copy", exact: true })
     .click();
+  await expect(page.locator(".draft-save-status")).toHaveText(
+    "✓ Draft saved successfully.",
+  );
   await page.getByRole("button", { name: "My Resumes", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Application one", exact: true }),

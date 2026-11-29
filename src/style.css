@@ -1771,3 +1771,9 @@ pre {
   padding-inline-start: 12px;
   border-inline-start: 2px solid #dcc2d9;
 }
+
+.draft-save-status:not(:empty) {
+  margin-top: 12px;
+  color: #295b4a;
+  font-weight: 700;
+}

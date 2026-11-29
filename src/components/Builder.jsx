@@ -188,7 +188,18 @@ export function Builder({
   const [editing, setEditing] = useState(false),
     [measurement, setMeasurement] = useState(null),
     [title, setTitle] = useState(""),
-    [folder, setFolder] = useState("");
+    [folder, setFolder] = useState(""),
+    [savedDraft, setSavedDraft] = useState(null);
+  const draftSaved =
+    savedDraft?.resume === resume &&
+    savedDraft.title === title &&
+    savedDraft.folder === folder;
+  async function saveDraft() {
+    setSavedDraft(null);
+    if (await onSaveVersion(title, folder)) {
+      setSavedDraft({ resume, title, folder });
+    }
+  }
   // A layout belongs to the resume measured by the current preview.
   const layout = measurement?.resume === resume ? measurement.layout : null;
   function measured(next) {
@@ -340,10 +351,15 @@ export function Builder({
             />
             <PixelButton
               disabled={!!busy || !canUse || !resume.confirmed || !title.trim()}
-              onClick={() => onSaveVersion(title, folder)}
+              onClick={saveDraft}
             >
-              ▣ Save draft copy
+              {busy === "Saving version…"
+                ? "Saving draft…"
+                : "▣ Save draft copy"}
             </PixelButton>
+            <div className="draft-save-status" aria-live="polite">
+              {draftSaved && "✓ Draft saved successfully."}
+            </div>
             <p className="muted">
               Every save creates an independent snapshot. Profile changes never
               overwrite your saved versions.
