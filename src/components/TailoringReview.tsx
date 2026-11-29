@@ -3,7 +3,6 @@ import {
   type ResumeContent,
   type ProfessionalProfile,
 } from "../../shared/contracts";
-import { evidenceCatalog } from "../../shared/evidence";
 import { baseContent } from "../../shared/tailoring";
 export function TailoringReview({
   profile,
@@ -22,36 +21,6 @@ export function TailoringReview({
   busy: boolean;
   warnings: string[];
 }) {
-  const evidence = evidenceCatalog(profile);
-  const sourceList = (
-    ids: string[],
-    eligible = evidence,
-    edit: (ids: string[]) => void = () => {},
-  ) => (
-    <details>
-      <summary>Source facts ({ids.length})</summary>
-      {eligible.map((fact) => (
-        <label className="check" key={fact.id}>
-          <input
-            type="checkbox"
-            checked={ids.includes(fact.id)}
-            disabled={
-              busy ||
-              (ids.includes(fact.id) ? ids.length === 1 : ids.length >= 20)
-            }
-            onChange={(event) =>
-              edit(
-                event.target.checked
-                  ? [...ids, fact.id]
-                  : ids.filter((id) => id !== fact.id),
-              )
-            }
-          />
-          {fact.text}
-        </label>
-      ))}
-    </details>
-  );
   const change = (fn: (c: ResumeContent) => void) => {
     const c = structuredClone(content);
     fn(c);
@@ -76,10 +45,6 @@ export function TailoringReview({
       {content.headline && (
         <details open>
           <summary>Headline</summary>
-          <details>
-            <summary>Approved headline</summary>
-            <p>{profile.headline}</p>
-          </details>
           <label className="form-field">
             Tailored headline
             <textarea
@@ -91,25 +56,10 @@ export function TailoringReview({
               }
             />
           </label>
-          {sourceList(content.headline.sourceFactIds, evidence, (ids) =>
-            change((c) => {
-              c.headline!.sourceFactIds = ids;
-            }),
-          )}
         </details>
       )}
       <details open>
         <summary>Summary</summary>
-        <details>
-          <summary>Approved summary</summary>
-          <p>{profile.summary}</p>
-        </details>
-        {content.summarySourceFactIds &&
-          sourceList(content.summarySourceFactIds, evidence, (ids) =>
-            change((c) => {
-              c.summarySourceFactIds = ids;
-            }),
-          )}
         <label className="form-field">
           Tailored summary
           <textarea
@@ -231,11 +181,6 @@ export function TailoringReview({
                       />
                     </label>
                   )}
-                  {(!bullet || bullet.text !== a.text) && (
-                    <p className="draft-bullet-source">
-                      <strong>Approved wording:</strong> {a.text}
-                    </p>
-                  )}
                 </details>
               );
             })}
@@ -254,27 +199,6 @@ export function TailoringReview({
                   : "Unchanged"
                 : "Omitted"}
             </summary>
-            <details>
-              <summary>Approved project</summary>
-              <p>
-                {[p.description, ...p.achievements.map((a) => a.text)].join(
-                  " ",
-                )}
-              </p>
-            </details>
-            {selected?.sourceFactIds &&
-              sourceList(
-                selected.sourceFactIds,
-                evidence.filter(
-                  (e) => e.kind === "project" && e.parentId === p.id,
-                ),
-                (ids) =>
-                  change((c) => {
-                    c.projects.find(
-                      (project) => project.projectId === p.id,
-                    )!.sourceFactIds = ids;
-                  }),
-              )}
             <label className="check">
               <input
                 type="checkbox"

@@ -443,7 +443,7 @@ function App() {
       const guarded = guardContent(c, p);
       if (JSON.stringify(guarded.content) !== JSON.stringify(c))
         throw Error(
-          "A draft edit failed focused factuality checks. Compare with the approved source or update My Profile before approval.",
+          "A draft edit failed focused factuality checks. Check the wording or update My Profile before approval.",
         );
       const digest = await contentDigest(p, c);
       if (

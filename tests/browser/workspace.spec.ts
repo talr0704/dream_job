@@ -489,9 +489,10 @@ test("one-call tailoring is independent, source-comparable and requires fresh re
     .getByRole("textbox", { name: "Experience 1 bullet 1", exact: true })
     .fill("Developed 3 accessible applications.");
 
+  await expect(review).not.toContainText("Approved wording:");
   await expect(
-    review.locator("p").filter({ hasText: "Approved wording:" }),
-  ).toContainText("Built 3 accessible applications.");
+    review.getByText(/Source facts|Approved headline|Approved summary/),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("textbox", { name: "Experience 1 bullet 1", exact: true }),
   ).toHaveValue("Developed 3 accessible applications.");
